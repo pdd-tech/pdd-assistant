@@ -4,12 +4,15 @@ package rag
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/pdd-tech/pdd-assistant/internal/llm"
 	"github.com/pdd-tech/pdd-assistant/internal/search"
 )
 
 type Model interface {
+	// Rewrite returns extra search queries, or none when rewriting is disabled.
+	Rewrite(ctx context.Context, question string) ([]string, error)
 	Complete(ctx context.Context, question string, docs []search.Document) (llm.Response, error)
 }
 
@@ -25,6 +28,7 @@ type Result struct {
 	Sources []search.Hit // Actual context passed to the model.
 	Ranked  []search.Hit // Full ranking for retrieval metrics.
 	Refused bool
+	Queries []string // Sub-queries added to the question for retrieval.
 }
 
 func New(index *search.Index, k, depth int, model Model) (*Service, error) {
@@ -38,15 +42,24 @@ func New(index *search.Index, k, depth int, model Model) (*Service, error) {
 }
 
 func (s *Service) Ask(ctx context.Context, question string) (Result, error) {
-	ranked := s.index.Search(question, s.depth)
+	// Rewriting only improves recall: if it fails, search by the question alone.
+	queries, err := s.model.Rewrite(ctx, question)
+	if err != nil {
+		if ctx.Err() != nil {
+			return Result{}, ctx.Err()
+		}
+		queries = nil
+	}
+	ranked := s.index.Search(strings.Join(append([]string{question}, queries...), " "), s.depth)
 	if len(ranked) == 0 {
 		return Result{
+			Queries: queries,
 			Answer:  "По вашему вопросу ничего не нашлось в ПДД и главе 12 КоАП. Попробуйте сформулировать иначе.",
 			Refused: true,
 		}, nil
 	}
 
-	result := Result{Ranked: ranked, Sources: ranked[:min(s.k, len(ranked))]}
+	result := Result{Queries: queries, Ranked: ranked, Sources: ranked[:min(s.k, len(ranked))]}
 	docs := make([]search.Document, len(result.Sources))
 	for i, hit := range result.Sources {
 		docs[i] = hit.Document

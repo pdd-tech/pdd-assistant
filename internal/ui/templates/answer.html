@@ -5,7 +5,7 @@
 <div class="answer-layout"><div class="answer-main">
   <section class="question-summary"><span class="section-label">ВАШ ВОПРОС</span><p class="question">{{.Question}}</p></section>
   <section class="card answer" aria-labelledby="answer-title"><div class="answer-heading"><span class="icon-box">{{template "spark" .}}</span><h2 id="answer-title">{{if eq .AnswerState "insufficient_context"}}Недостаточно сведений{{else if eq .AnswerState "llm_error"}}Ответ недоступен{{else}}Ответ{{end}}</h2>{{if eq .AnswerState "answered"}}<span class="status-badge">По источникам</span>{{end}}</div>
-    {{if eq .AnswerState "answered"}}<p class="answer-text">{{.Answer}}</p><div class="answer-footnote">{{template "book" .}} Сверьте ответ с найденными пунктами</div>
+    {{if eq .AnswerState "answered"}}<div class="answer-text">{{range lines .Answer}}{{if .Norm}}<blockquote class="norm">{{.Text}}</blockquote>{{else}}<p>{{.Text}}</p>{{end}}{{end}}</div><div class="answer-footnote">{{template "book" .}} Вывод составила модель, текст нормы взят из документа</div>
     {{else if eq .AnswerState "no_results"}}<p class="msg msg--info" role="status">По вашему вопросу ничего не нашлось в учебной базе ПДД и главы 12 КоАП. Попробуйте сформулировать иначе.</p>
     {{else if eq .AnswerState "insufficient_context"}}<p class="msg msg--info" role="status">В документах нет этой информации.</p>{{if .Answer}}<p class="answer-text">{{.Answer}}</p>{{end}}<p class="hint">Найденные совпадения не дают достаточно сведений для обоснованного ответа.</p>
     {{else if eq .AnswerState "llm_error"}}<p class="msg msg--err" role="alert">Не удалось получить ответ, попробуйте позже.</p><p class="hint">Вы можете самостоятельно прочитать найденные документы ниже.</p>{{end}}

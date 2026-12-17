@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/pdd-tech/pdd-assistant/internal/config"
 )
 
 func TestRAGRunAndScore(t *testing.T) {
@@ -76,6 +78,7 @@ func TestRAGRunAndScore(t *testing.T) {
 			t.Setenv("LLM_MODEL", "test-model")
 			t.Setenv("LLM_MIN_INTERVAL", "0s")
 			t.Setenv("LLM_VERIFY_ANSWER", "false")
+			t.Setenv("LLM_REWRITE_QUERY", "false")
 			runPath := filepath.Join(base, name+".json")
 			err := run([]string{"-mode", "rag", "-corpus", base, "-queries", queryPath, "-out", runPath})
 			if (err != nil) != unavailable {
@@ -92,7 +95,7 @@ func TestRAGRunAndScore(t *testing.T) {
 			if got.Status != name || got.Model != "test-model" || len(got.Results) != 15 || requests.Load() != 14 {
 				t.Fatalf("status=%q model=%q results=%d calls=%d", got.Status, got.Model, len(got.Results), requests.Load())
 			}
-			if len(got.Results[0].Hits) != 30 || len(got.Results[0].Sources) != 5 || got.ConfigSHA256 == "" {
+			if len(got.Results[0].Hits) != 30 || len(got.Results[0].Sources) != config.SearchK || got.ConfigSHA256 == "" {
 				t.Fatal("full rankings, model sources or configuration hash are missing")
 			}
 			if !got.Results[14].Refused || got.Results[14].Answer == "" {

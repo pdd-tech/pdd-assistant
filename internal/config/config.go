@@ -14,7 +14,7 @@ import (
 
 // Search defaults are shared so a standard benchmark measures the server settings.
 const (
-	SearchK  = 5
+	SearchK  = 8
 	SearchK1 = 1.2
 	SearchB  = 0.75
 )
@@ -68,7 +68,11 @@ func LoadLLM() (llm.Config, error) {
 	if err != nil {
 		return llm.Config{}, err
 	}
-	verify, err := envBool("LLM_VERIFY_ANSWER", false)
+	verify, err := envBool("LLM_VERIFY_ANSWER", true)
+	if err != nil {
+		return llm.Config{}, err
+	}
+	rewrite, err := envBool("LLM_REWRITE_QUERY", true)
 	if err != nil {
 		return llm.Config{}, err
 	}
@@ -95,7 +99,7 @@ func LoadLLM() (llm.Config, error) {
 	}
 	return llm.Config{
 		GigaCredentials: credentials, GigaScope: scope, CAFile: caFile,
-		JSONMode: jsonMode, VerifyAnswer: verify, MinInterval: interval, ReasoningEffort: strings.TrimSpace(os.Getenv("LLM_REASONING_EFFORT")),
+		JSONMode: jsonMode, VerifyAnswer: verify, RewriteQuery: rewrite, MinInterval: interval, ReasoningEffort: strings.TrimSpace(os.Getenv("LLM_REASONING_EFFORT")),
 		BaseURL:          baseURL,
 		APIKey:           apiKey,
 		Model:            envOr("LLM_MODEL", "GigaChat-2-Max"),

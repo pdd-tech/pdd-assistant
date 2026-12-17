@@ -34,6 +34,7 @@ type Result struct {
 	ID        string       `json:"id"`
 	Hits      []search.Hit `json:"hits"`
 	Sources   []search.Hit `json:"sources,omitempty"`
+	Queries   []string     `json:"queries,omitempty"`
 	ElapsedMS float64      `json:"elapsed_ms"`
 	Answer    string       `json:"answer,omitempty"`
 	Refused   bool         `json:"refused,omitempty"`
@@ -255,7 +256,7 @@ func benchmark(ctx context.Context, mode, corpusDir, queriesPath string, k int, 
 			fmt.Fprintf(os.Stderr, "[%d/%d] %s: вопрос отправлен в RAG\n", i+1, len(qs), q.ID)
 			answer, err := service.Ask(ctx, q.Query)
 			res.Hits, res.Sources = answer.Ranked, answer.Sources
-			res.Answer, res.Refused = answer.Answer, answer.Refused
+			res.Answer, res.Refused, res.Queries = answer.Answer, answer.Refused, answer.Queries
 			outcome = "ответ"
 			if err != nil {
 				res.Error = err.Error()
@@ -381,7 +382,7 @@ func score(runPath, gradesPath, queriesPath string) (string, error) {
 	}
 	fmt.Fprintf(&sb, "\nМодель: %s. Параметры: k=%d, k1=%g, b=%g, глубина MRR=%d (полная выдача). Хеш корпуса `%s`.\n", model, r.K, r.K1, r.B, r.MRRDepth, r.CorpusSHA256)
 
-	var recall, mrr float64
+	var recall, recall5, mrr float64
 	var nNormal, nTrap, correctNormal, rejected int
 	var table, errs strings.Builder
 	for _, q := range qs {
@@ -401,6 +402,7 @@ func score(runPath, gradesPath, queriesPath string) (string, error) {
 		nNormal++
 		rc, rr := recallAt(q.Relevant, ranked, r.K), reciprocalRank(q.Relevant, ranked, r.MRRDepth)
 		recall += rc
+		recall5 += recallAt(q.Relevant, ranked, 5)
 		mrr += rr
 		if rc < 1 {
 			fmt.Fprintf(&errs, "- %s: Recall@%d = %.2f, топ-%d: %s; relevant: %s.\n", q.ID, r.K, rc, r.K, strings.Join(ranked[:min(r.K, len(ranked))], ", "), strings.Join(q.Relevant, ", "))
@@ -418,6 +420,9 @@ func score(runPath, gradesPath, queriesPath string) (string, error) {
 	}
 	fmt.Fprintf(&sb, "\n## Метрики\n\n| Метрика | Значение | Расчёт |\n|---|---|---|\n")
 	fmt.Fprintf(&sb, "| Recall@%d | %.3f | %.3f / %d |\n", r.K, recall/float64(nNormal), recall, nNormal)
+	if r.K != 5 { // КТ2 измеряли при k=5, строка нужна для сравнения.
+		fmt.Fprintf(&sb, "| Recall@5 | %.3f | %.3f / %d |\n", recall5/float64(nNormal), recall5, nNormal)
+	}
 	fmt.Fprintf(&sb, "| MRR | %.3f | %.3f / %d |\n", mrr/float64(nNormal), mrr, nNormal)
 	if grades == nil {
 		fmt.Fprintf(&sb, "| Accuracy | не оценено | ?/%d |\n| CRR | не оценено | ?/%d |\n", nNormal, nTrap)

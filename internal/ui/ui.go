@@ -9,6 +9,8 @@ import (
 	"io/fs"
 	"net/http"
 	"strings"
+
+	"github.com/pdd-tech/pdd-assistant/internal/llm"
 )
 
 //go:embed templates/*.html static/*
@@ -55,13 +57,30 @@ type Data struct {
 	Preview     bool
 }
 
+// answerLine — строка ответа: вывод модели или текст нормы из документа.
+type answerLine struct {
+	Text string
+	Norm bool
+}
+
+func answerLines(answer string) []answerLine {
+	var lines []answerLine
+	for _, text := range strings.Split(answer, "\n") {
+		if text = strings.TrimSpace(text); text != "" {
+			norm, found := strings.CutPrefix(text, llm.QuotePrefix)
+			lines = append(lines, answerLine{Text: norm, Norm: found})
+		}
+	}
+	return lines
+}
+
 // Renderer после New неизменяем и может использоваться из нескольких goroutine.
 type Renderer struct{ pages map[Page]*template.Template }
 
 func New() (*Renderer, error) {
 	r := &Renderer{pages: make(map[Page]*template.Template)}
 	for _, p := range []Page{PageLogin, PageAsk, PageAnswer, PageUsers, PageLog, PageError} {
-		t, err := template.ParseFS(assets, "templates/base.html", "templates/"+string(p)+".html")
+		t, err := template.New("base.html").Funcs(template.FuncMap{"lines": answerLines}).ParseFS(assets, "templates/base.html", "templates/"+string(p)+".html")
 		if err != nil {
 			return nil, fmt.Errorf("шаблон %s: %w", p, err)
 		}
