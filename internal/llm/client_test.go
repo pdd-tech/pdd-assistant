@@ -84,7 +84,7 @@ func TestCompleteWithProviderWithoutStructuredOutput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Response{Answer: "Обгон на мостах запрещён (ПДД, п. 11.4)."}
+	want := Response{Answer: "Обгон на мостах запрещён (ПДД, п. 11.4).\nНорма — ПДД, п. 11.4: «Обгон запрещён на мостах»"}
 	if result != want {
 		t.Errorf("result = %+v, want %+v", result, want)
 	}
@@ -222,7 +222,7 @@ func TestCompleteRetriesInvalidReasoningOutputOnce(t *testing.T) {
 	result, err := client.Complete(context.Background(), "Что делать?", []search.Document{
 		{ID: "a", Ref: "Правило 1", Text: "Остановитесь."},
 	})
-	if err != nil || result.Answer != "Остановитесь (Правило 1)." || requests.Load() != 2 {
+	if err != nil || result.Answer != "Остановитесь (Правило 1).\nНорма — Правило 1: «Остановитесь»" || requests.Load() != 2 {
 		t.Fatalf("result=%+v error=%v requests=%d", result, err, requests.Load())
 	}
 }
@@ -330,7 +330,9 @@ func TestSharedCorrectionBudgetAndWhitespaceQuotes(t *testing.T) {
 	defer server.Close()
 	client, _ := New(Config{BaseURL: server.URL, Model: "test", Timeout: time.Second, VerifyAnswer: true})
 	got, err := client.Complete(context.Background(), "Проезд?", []search.Document{{ID: "a", Ref: "А", Text: "Проезд\n разрешён."}})
-	if err == nil || got != (Response{}) || calls.Load() != 3 {
+	// The correction is spent on the draft, so an invalid review is dropped
+	// and the draft that passed the checks is returned.
+	if err != nil || got.Answer != "Проезд разрешён (А).\nНорма — А: «Проезд разрешён»" || calls.Load() != 3 {
 		t.Fatalf("got=%+v err=%v calls=%d", got, err, calls.Load())
 	}
 }

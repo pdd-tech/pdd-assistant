@@ -45,7 +45,7 @@ func TestGeminiSchemaAndModelIdentity(t *testing.T) {
 				if err == nil || got != (Response{}) {
 					t.Error("silent model replacement accepted")
 				}
-			} else if err != nil || got.Answer != "Проезд разрешён (Правило А)." {
+			} else if err != nil || got.Answer != "Проезд разрешён (Правило А).\nНорма — Правило А: «Проезд разрешён»" {
 				t.Fatalf("got=%+v err=%v", got, err)
 			}
 		})

@@ -33,6 +33,23 @@ func TestSearch(t *testing.T) {
 	}
 }
 
+// Расчёт с занятия 3: N=3, df=2, tf=1, все длины 4, поэтому A = 0,470 + 0,470 = 0,940.
+// Служебные слова примера заменены: наша предобработка их удаляет и длины бы изменились.
+func TestLessonExample(t *testing.T) {
+	index, err := New([]Document{
+		{"a", "A", "Возврат оплаты картой банка"},
+		{"b", "B", "Статус оплаты внутри приложения"},
+		{"c", "C", "Возврат билета вокзальной кассой"},
+	}, 1.2, .75)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hits := index.Search("Как происходит возврат оплаты?", 3)
+	if len(hits) != 3 || hits[0].Document.ID != "a" || math.Abs(hits[0].Score-.940) > .001 || math.Abs(hits[1].Score-.470) > .001 {
+		t.Fatalf("%+v", hits)
+	}
+}
+
 func TestTerms(t *testing.T) {
 	want := []string{"перекресток", "12.9", "5.19.1", "пункт", "3"}
 	if got := terms("На ПЕРЕКРЁСТОК: 12.9, 5.19.1; пункт-3."); !reflect.DeepEqual(got, want) {

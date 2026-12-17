@@ -34,6 +34,7 @@ err = renderer.Render(w, http.StatusOK, ui.PageAsk, ui.Data{
 - `CurrentUser{Login, Role string}`: Role — `student` или `admin`. Шапка строится по роли, но это не замена проверке прав в middleware.
 - `Source{ID, Ref, Text string}`: порядок ровно как в выдаче BM25. ID показывается рядом со ссылкой, исходный Text раскрывается в `<details>`. Никаких демонстрационных пунктов пакет не добавляет.
 - `User{Login, CreatedAt string}`, `LogEntry{Login, Question, CreatedAt string}`. Время форматирует сервер; для команды удобно `02.01.2006 15:04` в Europe/Moscow. Сортировка по created_at DESC выполняется в store.
+- `Answer` — вывод модели по абзацам; строки с префиксом `Норма — ` (`llm.QuotePrefix`) содержат текст из корпуса и выводятся отдельным блоком `.norm`.
 - `Question` — вопрос пользователя; на PageAsk сохраняется после ошибки, на PageAnswer отображается отдельно. Поле нового вопроса на PageAnswer пустое.
 - `Login` — введённый логин после ошибки. Пароля среди полей Data нет.
 - `Error`, `Success` — безопасные сообщения для пользователя, без технических деталей.

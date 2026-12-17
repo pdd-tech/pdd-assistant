@@ -66,7 +66,40 @@ func TestAskKeepsSourcesOnModelError(t *testing.T) {
 	}
 }
 
+type rewritingModel struct {
+	modelFunc
+	queries []string
+	err     error
+}
+
+func (m rewritingModel) Rewrite(context.Context, string) ([]string, error) { return m.queries, m.err }
+
+func TestAskExpandsSearchButNotTheQuestion(t *testing.T) {
+	answer := modelFunc(func(_ context.Context, question string, docs []search.Document) (llm.Response, error) {
+		if question != "куда рулить" || docs[0].ID != "second" {
+			t.Fatalf("question=%q docs=%+v", question, docs)
+		}
+		return llm.Response{Answer: "Ответ"}, nil
+	})
+	result, err := testService(t, rewritingModel{modelFunc: answer, queries: []string{"поворот направо"}}).Ask(context.Background(), "куда рулить")
+	if err != nil || result.Answer != "Ответ" || !slices.Equal(result.Queries, []string{"поворот направо"}) {
+		t.Fatalf("result=%+v err=%v", result, err)
+	}
+}
+
+func TestAskSearchesByQuestionWhenRewriteFails(t *testing.T) {
+	answer := modelFunc(func(context.Context, string, []search.Document) (llm.Response, error) {
+		return llm.Response{Answer: "Ответ"}, nil
+	})
+	result, err := testService(t, rewritingModel{modelFunc: answer, err: errors.New("сбой")}).Ask(context.Background(), "поворот")
+	if err != nil || result.Answer != "Ответ" || len(result.Queries) != 0 || len(result.Ranked) != 2 {
+		t.Fatalf("result=%+v err=%v", result, err)
+	}
+}
+
 type modelFunc func(context.Context, string, []search.Document) (llm.Response, error)
+
+func (f modelFunc) Rewrite(context.Context, string) ([]string, error) { return nil, nil }
 
 func (f modelFunc) Complete(ctx context.Context, question string, docs []search.Document) (llm.Response, error) {
 	return f(ctx, question, docs)

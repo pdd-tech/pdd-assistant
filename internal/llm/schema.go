@@ -2,7 +2,7 @@ package llm
 
 import "github.com/pdd-tech/pdd-assistant/internal/search"
 
-const schemaVersion = "grounded-answer-schema-v1"
+const schemaVersion = "grounded-answer-schema-v2"
 
 type jsonSchema struct {
 	Name   string         `json:"name"`
@@ -29,7 +29,7 @@ func answerFormat(docs []search.Document, structured bool) *responseFormat {
 			"source": source,
 			"quotes": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
 		},
-		"required":             []string{"text", "source", "quotes"},
+		"required":             []string{"quotes", "source", "text"},
 		"additionalProperties": false,
 	}
 	return &responseFormat{Type: "json_schema", JSONSchema: &jsonSchema{
@@ -37,11 +37,13 @@ func answerFormat(docs []search.Document, structured bool) *responseFormat {
 		Schema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"refused": map[string]any{"type": "boolean"},
-				"parts":   map[string]any{"type": "array", "items": part},
-				"missing": map[string]any{"type": "string"},
+				// encoding/json sorts keys, so the model writes analysis first.
+				"analysis": map[string]any{"type": "string"},
+				"refused":  map[string]any{"type": "boolean"},
+				"parts":    map[string]any{"type": "array", "items": part},
+				"missing":  map[string]any{"type": "string"},
 			},
-			"required":             []string{"refused", "parts", "missing"},
+			"required":             []string{"analysis", "refused", "parts", "missing"},
 			"additionalProperties": false,
 		},
 	}}

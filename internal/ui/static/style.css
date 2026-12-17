@@ -173,8 +173,11 @@ form[aria-busy="true"] .pending { display: block; }
 .answer-heading .icon-box svg { width: 19px; height: 19px; }
 .answer-heading h2 { margin: 0; font-size: 16px; }
 .status-badge { color: #78875f; background: #f1f5e9; padding: 4px 7px; font-size: 8px; border-radius: 6px; margin-left: auto; white-space: nowrap; }
-.answer-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.9; margin-bottom: 0; color: #506049; }
-.answer-footnote { display: flex; gap: 8px; align-items: center; border-top: 1px solid #edf0e7; margin-top: 22px; padding-top: 15px; font-size: 10px; color: #91a17d; }
+.answer-text { overflow-wrap: anywhere; font-size: 16px; line-height: 1.6; margin-bottom: 0; color: #2c4034; }
+.answer-text p { margin: 20px 0 8px; }
+.answer-text p:first-child { margin-top: 0; }
+.norm { margin: 0 0 6px; padding: 9px 14px; background: #f5f8ed; border-left: 3px solid var(--accent-dark); border-radius: 0 10px 10px 0; font-size: 13px; line-height: 1.5; color: #5a6a55; }
+.answer-footnote { display: flex; gap: 8px; align-items: center; border-top: 1px solid #edf0e7; margin-top: 22px; padding-top: 15px; font-size: 12px; color: #6d7d5c; }
 .answer-footnote svg { width: 16px; height: 16px; }
 .sources-card { padding: 23px; }
 .sources-heading { display: flex; gap: 10px; align-items: center; }
@@ -338,7 +341,7 @@ tr:last-child td { border-bottom: none; }
   .answer, .sources-card { padding: 20px; border-radius: 18px; }
   .answer-heading { flex-wrap: wrap; margin-bottom: 20px; }
   .answer-heading h2 { max-width: 190px; }
-  .answer-text { font-size: 13px; }
+  .answer-text { font-size: 15px; }
   .status-badge { font-size: 8px; }
   .question { font-size: 16px; }
   .question-summary { padding-left: 17px; }
